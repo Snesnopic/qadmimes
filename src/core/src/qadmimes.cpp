@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <string_view>
 #include <cstring>
+#include <cstdint>
 #include <cctype>
 #include <span>
 
@@ -86,6 +87,23 @@ namespace qadmimes {
     }
 
     // Length of the ID3v2 tag at the start of the buffer, footer included, or 0 if there is none
+    // a TGA with no image ID or color map starts 00 00 02 00 too: an ICO/CUR lists an image, stored past its directory
+    static bool sniff_ico(const std::span<const uint8_t> buffer) {
+        if (buffer.size() < 6) {
+            return false;
+        }
+        const unsigned count = buffer[4] | (static_cast<unsigned>(buffer[5]) << 8);
+        if (count == 0) {
+            return false;
+        }
+        if (buffer.size() < 22) {
+            return true;
+        }
+        const uint32_t offset = buffer[18] | (static_cast<uint32_t>(buffer[19]) << 8) |
+                                (static_cast<uint32_t>(buffer[20]) << 16) | (static_cast<uint32_t>(buffer[21]) << 24);
+        return offset >= 6 + 16u * count;
+    }
+
     static size_t id3v2_length(const std::span<const uint8_t> buffer) {
         if (buffer.size() < 10 || std::memcmp(buffer.data(), "ID3", 3) != 0 || buffer[3] < 2 || buffer[3] > 4 ||
             buffer[4] == 0xff) {
@@ -214,6 +232,10 @@ namespace qadmimes {
                 if (match && rule.mime == "audio/mpeg" && !sniff_mpeg_audio(buffer)) {
                     match = false;
                 }
+            }
+
+            if (match && rule.mime == "image/x-icon" && !sniff_ico(buffer)) {
+                match = false;
             }
 
             if (match) {
