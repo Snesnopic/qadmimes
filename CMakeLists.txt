@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10...4.10)
 
-project(qadmimes VERSION 1.1.1 LANGUAGES CXX)
+project(qadmimes VERSION 1.2.0 LANGUAGES CXX)
 
 if(MSVC)
     # force static msvc runtime linkage (/mt for release, /mtd for debug)
