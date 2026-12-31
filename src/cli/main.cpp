@@ -40,7 +40,7 @@ static void process_single_path(const fs::path& file_path, const bool brief, con
 int main(int argc, char** argv) {
     if (argc < 2) {
         print_usage();
-        return EXIT_FAILURE;
+        return EXIT_SUCCESS;
     }
 
     bool brief = false;
