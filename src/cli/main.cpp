@@ -10,19 +10,20 @@ static void print_usage() {
     std::cout << "Usage: qadmimes [-b] <file_or_dir>..." << std::endl;
 }
 
-static void process_single_path(const fs::path& file_path, const bool brief, const bool force_filename) {
+static bool process_single_path(const fs::path& file_path, const bool brief, const bool force_filename) {
     if (!fs::exists(file_path)) {
         std::cerr << "Cannot open '" << file_path.string() << "' (No such file or directory)" << std::endl;
-        return;
+        return false;
     }
 
     if (fs::is_directory(file_path)) {
+        bool ok = true;
         for (const auto& entry : fs::recursive_directory_iterator(file_path)) {
             if (entry.is_regular_file()) {
-                process_single_path(entry.path(), brief, true);
+                ok = process_single_path(entry.path(), brief, true) && ok;
             }
         }
-        return;
+        return ok;
     }
 
     try {
@@ -34,7 +35,9 @@ static void process_single_path(const fs::path& file_path, const bool brief, con
         }
     } catch (const std::exception& e) {
         std::cerr << "Error processing " << file_path << ": " << e.what() << std::endl;
+        return false;
     }
+    return true;
 }
 
 int main(int argc, char** argv) {
@@ -66,9 +69,10 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
 
+    bool ok = true;
     for (const auto& p : paths) {
-        process_single_path(p, brief, false);
+        ok = process_single_path(p, brief, false) && ok;
     }
 
-    return EXIT_SUCCESS;
+    return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }
